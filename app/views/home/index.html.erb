@@ -7,3 +7,12 @@
 </p>
 
 <%= javascript_include_tag "puzzle" %>
+
+<div id="puzzle"></div>
+
+<p>
+  <button onclick="shuffle()">Перемешать</button>
+  <button onclick="startGame()">Старт</button>
+</p>
+
+<p>Время: <span id="timer">00:00</span> | Ходы: <span id="moves">0</span></p>

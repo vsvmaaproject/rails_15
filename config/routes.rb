@@ -1,5 +1,9 @@
 Rails.application.routes.draw do
-  root "puzzles#index"
+  resources :users, only: [:new, :create, :destroy]
 
-  resources :users, only: [:new, :create]
+  root "puzzles#index"   # главная страница будет пятнашки
+  resources :scores, only: [:index, :create]
+
+
+  get "/current_user", to: "users#current"
 end

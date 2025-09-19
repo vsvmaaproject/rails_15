@@ -1,9 +1,17 @@
-<h1>Пятнашки</h1>
-
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Пятнашки</title>
+</head>
+<body>
+<h1>Игра "Пятнашки"</h1>
+<div id="user-greeting"></div>
 <div id="puzzle"></div>
+<div>Ходы: <span id="moves">0</span></div>
+<div>Время: <span id="timer">00:00</span></div>
+<div id="result"></div>
+<table id="top"><tbody></tbody></table>
 
-<p>
-  <%= link_to "Регистрация", new_user_path %>
-</p>
-
-<%= javascript_include_tag "puzzle" %>
+<script src="/puzzle.js"></script>
+</body>
+</html>
