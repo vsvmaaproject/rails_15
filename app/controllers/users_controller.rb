@@ -4,17 +4,43 @@ class UsersController < ApplicationController
   end
 
   def create
-    @user = User.new(user_params)
-    if @user.save
-      redirect_to root_path, notice: "Регистрация успешна!"
+    email = params.dig(:user, :email).to_s.strip.downcase
+    name  = params.dig(:user, :name).to_s.strip
+
+    if email.blank?
+      flash.now[:alert] = "Email не может быть пустым"
+      @user = User.new(name: name, email: email)
+      render :new and return
+    end
+
+    user = User.find_by(email: email)
+    if user
+      # существующий пользователь → вход
+      session[:user_id] = user.id
+      redirect_to root_path, notice: "Вход выполнен как #{user.email}"
     else
-      render :new, status: :unprocessable_entity
+      # новый пользователь
+      @user = User.new(email: email, name: name.presence)
+      if @user.save
+        session[:user_id] = @user.id
+        redirect_to root_path, notice: "Регистрация и вход выполнены как #{@user.email}"
+      else
+        flash.now[:alert] = @user.errors.full_messages.join(", ")
+        render :new
+      end
     end
   end
 
-  private
+  def current
+    if session[:user_id] && (u = User.find_by(id: session[:user_id]))
+      render json: { ok: true, name: (u.name.presence || u.email), email: u.email }
+    else
+      render json: { ok: false }
+    end
+  end
 
-  def user_params
-    params.require(:user).permit(:username, :password, :password_confirmation)
+  def logout
+    reset_session
+    redirect_to root_path, notice: "Вы вышли"
   end
 end

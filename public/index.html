@@ -3,17 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <title>Пятнашки</title>
+    <link rel="stylesheet" href="puzzle.css">
 </head>
 <body>
 <h1>Игра "Пятнашки"</h1>
 
+<div id="user-greeting" style="margin-bottom:10px;font-weight:600;"></div>
 <p>
     <a href="/users/new">Войти / Зарегистрироваться</a> |
-
+    <a href="/logout">Сменить пользователя</a>
 </p>
 
 <div id="puzzle"></div>
-
 <p>
     <button onclick="shuffle()">Перемешать</button>
     <button onclick="startGame()">Старт</button>
@@ -21,6 +22,35 @@
 <p>Время: <span id="timer">00:00</span> | Ходы: <span id="moves">0</span></p>
 <div id="result"></div>
 
+<h2>Топ-10 игроков</h2>
+<table id="top">
+    <thead>
+    <tr><th>#</th><th>Игрок</th><th>Время</th><th>Ходы</th></tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<script>
+    async function loadCurrentUser() {
+        try {
+            const resp = await fetch('/current_user', { credentials: 'same-origin' });
+            if (!resp.ok) return;
+            const json = await resp.json();
+            if (json.ok) {
+                const name = json.name || json.email;
+                document.getElementById('user-greeting').textContent = `Привет, ${name} (${json.email})`;
+            } else {
+                document.getElementById('user-greeting').textContent = '';
+            }
+        } catch (e) {
+            console.error('Ошибка получения current_user:', e);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        loadCurrentUser();
+    });
+</script>
 <script src="/puzzle.js"></script>
 </body>
 </html>

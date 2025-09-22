@@ -1,18 +1,30 @@
-<h1>Пятнашки</h1>
+<h1>Игра "Пятнашки"</h1>
 
-<div id="puzzle"></div>
-
+<div id="user-greeting" style="margin-bottom:10px;font-weight:600;"></div>
 <p>
-  <%= link_to "Регистрация", new_user_path %>
+  <%= link_to "Войти / Зарегистрироваться", new_user_path %> |
+  <%= link_to "Сменить пользователя", logout_path %>
 </p>
 
-<%= javascript_include_tag "puzzle" %>
+<meta name="csrf-token" content="<%= form_authenticity_token %>">
+
+
 
 <div id="puzzle"></div>
-
+<div data-controller="puzzle">
+  <div data-puzzle-target="board"></div>
+</div>
 <p>
   <button onclick="shuffle()">Перемешать</button>
   <button onclick="startGame()">Старт</button>
 </p>
-
 <p>Время: <span id="timer">00:00</span> | Ходы: <span id="moves">0</span></p>
+<div id="result"></div>
+
+<h2>Топ-10 игроков</h2>
+<table id="top">
+  <thead>
+  <tr><th>#</th><th>Игрок</th><th>Время</th><th>Ходы</th></tr>
+  </thead>
+  <tbody></tbody>
+</table>
