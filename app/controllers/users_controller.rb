@@ -15,7 +15,7 @@ class UsersController < ApplicationController
 
     user = User.find_by(email: email)
     if user
-      # существующий пользователь → вход
+      # существующий пользователь -> вход
       session[:user_id] = user.id
       redirect_to root_path, notice: "Вход выполнен как #{user.email}"
     else

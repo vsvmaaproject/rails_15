@@ -1,4 +1,4 @@
-// --- хелпер ---
+
 function escapeHtml(str) {
     if (!str) return '';
     return String(str).replace(/[&<>"']/g, function (m) {
@@ -6,9 +6,51 @@ function escapeHtml(str) {
     });
 }
 
+// загрузка топа
+async function loadTop() {
+    try {
+        const resp = await fetch('/scores.json', { credentials: 'same-origin' });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        const tbody = document.querySelector('#top tbody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        data.forEach((s, i) => {
+            const tr = document.createElement('tr');
+            const name = (s.user && (s.user.name || s.user.email)) || '—';
+            const min = String(Math.floor(s.time_ms / 60)).padStart(2, '0');
+            const sec = String(s.time_ms % 60).padStart(2, '0');
+            tr.innerHTML = `<td>${i + 1}</td><td>${escapeHtml(name)}</td><td>${min}:${sec}</td><td>${s.moves}</td>`;
+            tbody.appendChild(tr);
+        });
+    } catch (e) {
+        console.error('Ошибка загрузки топ-10:', e);
+    }
+}
 
-
-
+// отправка очков
+function sendScoreToServer(diffSec, moves) {
+    fetch('/scores', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+            score: {
+                time_ms: diffSec, // сохраняем в секундах
+                moves: moves
+            }
+        })
+    })
+        .then(r => r.json())
+        .then(json => {
+            if (json && json.ok) {
+                loadTop();
+            } else {
+                console.error('Ошибка сохранения:', json);
+            }
+        })
+        .catch(err => console.error('Ошибка отправки результата:', err));
+}
 
 function getCsrfToken() {
     const meta = document.querySelector("meta[name='csrf-token']");
@@ -16,12 +58,24 @@ function getCsrfToken() {
 }
 
 
+function sendScoreToServer(time, moves) {
+    fetch("/scores", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRF-Token": getCsrfToken()
+        },
+        body: JSON.stringify({ score: { time_ms: time, moves: moves } })
+    })
+        .then(response => response.json())
+        .then(data => console.log("Результат сохранён:", data))
+        .catch(err => console.error("Ошибка отправки результата:", err));
+}
 
 
 
-// -------------------------
 // ЛОГИКА ПЯТНАШЕК
-// -------------------------
+
 let puzzle = []; // массив 4x4
 let empty = { row: 3, col: 3 };
 let moves = 0;
@@ -53,23 +107,23 @@ function initPuzzle() {
 
 function drawPuzzle() {
     const container = document.getElementById('puzzle');
-    let html = '<table border="1" cellspacing="0" cellpadding="10">';
+    container.innerHTML = '';
+
     for (let r = 0; r < 4; r++) {
-        html += '<tr>';
         for (let c = 0; c < 4; c++) {
             const val = puzzle[r][c];
+            const div = document.createElement('div');
             if (val !== null) {
-                html += `<td onclick="moveTile(${r},${c})">${val}</td>`;
+                div.textContent = val;
+                div.className = 'tile';
+                div.addEventListener('click', () => moveTile(r, c));
             } else {
-                html += `<td></td>`;
+                div.className = 'tile empty';
             }
+            container.appendChild(div);
         }
-        html += '</tr>';
     }
-    html += '</table>';
-    container.innerHTML = html;
 }
-
 
 function moveTile(r, c) {
     if ((Math.abs(empty.row - r) + Math.abs(empty.col - c)) === 1) {
@@ -79,7 +133,7 @@ function moveTile(r, c) {
         moves++;
         document.getElementById('moves').textContent = moves;
         drawPuzzle();
-
+        checkWin();
     }
 }
 
@@ -116,10 +170,53 @@ function updateTimer() {
     document.getElementById('timer').textContent = `${min}:${sec}`;
 }
 
+function checkWin() {
+    let correct = true;
+    let count = 1;
+    for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+            if (r === 3 && c === 3) continue;
+            if (puzzle[r][c] !== count) {
+                correct = false;
+                break;
+            }
+            count++;
+        }
+    }
+    if (correct) {
+        clearInterval(timerInterval);
+        const diffSec = Math.floor((Date.now() - startTime) / 1000); // секунды
+        const min = String(Math.floor(diffSec / 60)).padStart(2, '0');
+        const sec = String(diffSec % 60).padStart(2, '0');
 
+        const el = document.getElementById('result');
+        el.textContent = `Победа! Время ${min}:${sec}, шагов ${moves}`;
 
-// --- инициализация ---
+        sendScoreToServer(diffSec, moves); // отправляем число
+    }
+}
+
+// загрузка пользователя
+async function loadCurrentUser() {
+    try {
+        const resp = await fetch('/current_user', { credentials: 'same-origin' });
+        if (!resp.ok) return;
+        const json = await resp.json();
+        if (json.ok) {
+            const name = json.name || json.email;
+            document.getElementById('user-greeting').textContent = `Привет, ${name} (${json.email})`;
+        } else {
+            document.getElementById('user-greeting').textContent = '';
+        }
+    } catch (e) {
+        console.error('Ошибка получения current_user:', e);
+    }
+}
+
+// инициализация
 document.addEventListener('DOMContentLoaded', function () {
+    loadCurrentUser();
+    loadTop();
     initPuzzle();
 
 
